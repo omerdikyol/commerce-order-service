@@ -1,4 +1,11 @@
-# Commerce Order Service
+<h1 align="center">Commerce Order Service</h1>
+
+<p align="center">
+  <img alt="Java: 21" src="https://img.shields.io/badge/Java-21-orange">
+  <img alt="Spring Boot: 3" src="https://img.shields.io/badge/Spring%20Boot-3-6DB33F">
+  <img alt="database: PostgreSQL" src="https://img.shields.io/badge/database-PostgreSQL-336791">
+  <img alt="license: MIT" src="https://img.shields.io/badge/license-MIT-green">
+</p>
 
 A Java 21 / Spring Boot 3 API for placing orders, managing products, and keeping each user’s order history separate. Order lines preserve the purchase price, stock changes occur inside a transaction, and authentication uses access and rotating refresh tokens.
 
