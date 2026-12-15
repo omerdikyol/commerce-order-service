@@ -123,6 +123,18 @@ class SecurityAuthorizationIntegrationTest {
                 .andExpect(status().isOk());
     }
 
+    @Test
+    void unknownRoutesReturnNotFound() throws Exception {
+        mockMvc.perform(post("/api/auth/no-such-route"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.path").value("/api/auth/no-such-route"));
+
+        mockMvc.perform(get("/api/no-such-route").with(authentication(authenticationFor(11L, "basic-user", Role.USER))))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404));
+    }
+
     private Authentication authenticationFor(Long userId, String username, Role role) {
         User user = User.builder()
                 .id(userId)
