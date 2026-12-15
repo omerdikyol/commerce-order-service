@@ -67,6 +67,9 @@ public class Order {
     @Column(name = "idempotency_key", length = 128)
     private String idempotencyKey;
 
+    @Column(name = "request_hash", length = 64)
+    private String requestHash;
+
     @Column(name = "failure_reason", length = 255)
     private String failureReason;
 
