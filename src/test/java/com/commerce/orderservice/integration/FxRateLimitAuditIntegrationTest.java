@@ -14,6 +14,7 @@ import com.commerce.orderservice.ledger.service.LedgerReconciliationService;
 import com.commerce.orderservice.ledger.service.LedgerService;
 import com.commerce.orderservice.ratelimit.RateLimiterService;
 import com.commerce.orderservice.repository.UserRepository;
+import java.net.URI;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
@@ -133,6 +134,14 @@ class FxRateLimitAuditIntegrationTest extends AbstractIntegrationTest {
         assertThat(lastResponse.getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
         assertThat(lastResponse.getHeaders().getFirst("Retry-After")).isNotBlank();
         assertThat(lastResponse.getHeaders().getFirst("X-RateLimit-Remaining")).isEqualTo("0");
+
+        // Spring MVC routes on the decoded path, so percent-encoding it must not skip the limit
+        for (String path : new String[] {"/api/%61uth/login", "/%61pi/auth/login"}) {
+            ResponseEntity<String> encoded = restTemplate.postForEntity(
+                    URI.create(restTemplate.getRootUri() + path), entity, String.class);
+            assertThat(encoded.getStatusCode()).as(path).isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
+            assertThat(encoded.getHeaders().getFirst("X-RateLimit-Remaining")).as(path).isEqualTo("0");
+        }
 
         rateLimiterService.reset();
     }

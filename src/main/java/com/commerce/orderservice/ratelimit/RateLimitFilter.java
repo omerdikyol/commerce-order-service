@@ -17,6 +17,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.util.UrlPathHelper;
 
 @Component
 public class RateLimitFilter extends OncePerRequestFilter {
@@ -58,7 +59,8 @@ public class RateLimitFilter extends OncePerRequestFilter {
             return;
         }
 
-        String path = request.getRequestURI();
+        // Match on the decoded path Spring MVC routes on: getRequestURI() would let /api/%61uth/login through.
+        String path = UrlPathHelper.defaultInstance.getPathWithinApplication(request);
         RateLimiterService.Decision decision;
         if (path.startsWith("/api/auth/")) {
             String key = "auth:" + clientIp(request);
@@ -84,7 +86,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
                     .status(HttpStatus.TOO_MANY_REQUESTS.value())
                     .error(HttpStatus.TOO_MANY_REQUESTS.getReasonPhrase())
                     .message("Rate limit exceeded. Retry after " + decision.retryAfterSeconds() + "s.")
-                    .path(path)
+                    .path(request.getRequestURI())
                     .build();
             objectMapper.writeValue(response.getWriter(), error);
             return;
