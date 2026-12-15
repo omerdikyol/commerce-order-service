@@ -21,6 +21,8 @@ app:
     enabled: false
   outbox:
     relay-enabled: false
+  webhook:
+    dispatcher-enabled: false
 
 management:
   tracing:

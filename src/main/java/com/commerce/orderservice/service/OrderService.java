@@ -8,6 +8,7 @@ import com.commerce.orderservice.entity.OrderItem;
 import com.commerce.orderservice.entity.Product;
 import com.commerce.orderservice.entity.User;
 import com.commerce.orderservice.entity.enums.OrderStatus;
+import com.commerce.orderservice.exception.ConflictException;
 import com.commerce.orderservice.exception.ResourceNotFoundException;
 import com.commerce.orderservice.mapper.OrderMapper;
 import com.commerce.orderservice.outbox.service.OutboxService;
@@ -18,7 +19,12 @@ import com.commerce.orderservice.saga.config.KafkaTopicsConfig;
 import com.commerce.orderservice.saga.event.OrderCreatedEvent;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HexFormat;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -27,6 +33,8 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -50,11 +58,12 @@ public class OrderService {
         String normalizedKey = (idempotencyKey != null && !idempotencyKey.isBlank())
                 ? idempotencyKey.trim()
                 : null;
+        String requestHash = computeRequestHash(request);
 
         if (normalizedKey != null) {
             Optional<Order> existing = orderRepository.findByUserIdAndIdempotencyKey(userId, normalizedKey);
             if (existing.isPresent()) {
-                return OrderMapper.toResponse(existing.get());
+                return verifyAndReturnExisting(existing.get(), requestHash);
             }
         }
 
@@ -66,6 +75,7 @@ public class OrderService {
                 .status(OrderStatus.PENDING)
                 .totalAmount(BigDecimal.ZERO)
                 .idempotencyKey(normalizedKey)
+                .requestHash(requestHash)
                 .build();
 
         Set<Long> uniqueProductIds = request.getItems().stream()
@@ -122,6 +132,44 @@ public class OrderService {
         return orderRepository.findByUserId(userId).stream()
                 .map(OrderMapper::toResponse)
                 .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public Page<OrderResponse> getUserOrdersPaged(Long userId, OrderStatus status, Pageable pageable) {
+        Page<Order> page = (status != null)
+                ? orderRepository.findByUserIdAndStatus(userId, status, pageable)
+                : orderRepository.findByUserId(userId, pageable);
+        return page.map(OrderMapper::toResponse);
+    }
+
+    @Transactional(readOnly = true)
+    public OrderResponse resolveExistingIdempotentOrder(Long userId, String idempotencyKey, OrderCreateRequest request) {
+        Order existing = orderRepository.findByUserIdAndIdempotencyKey(userId, idempotencyKey.trim())
+                .orElseThrow(() -> new ConflictException("Duplicate idempotency key conflict: " + idempotencyKey));
+        return verifyAndReturnExisting(existing, computeRequestHash(request));
+    }
+
+    private OrderResponse verifyAndReturnExisting(Order existing, String requestHash) {
+        if (existing.getRequestHash() != null && !existing.getRequestHash().equals(requestHash)) {
+            throw new ConflictException(
+                    "Idempotency-Key '" + existing.getIdempotencyKey() + "' was already used with a different request payload"
+            );
+        }
+        return OrderMapper.toResponse(existing);
+    }
+
+    public static String computeRequestHash(OrderCreateRequest request) {
+        String canonical = request.getItems().stream()
+                .sorted(Comparator.comparing(OrderItemRequest::getProductId)
+                        .thenComparing(OrderItemRequest::getQuantity))
+                .map(i -> i.getProductId() + ":" + i.getQuantity())
+                .collect(Collectors.joining(","));
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            return HexFormat.of().formatHex(digest.digest(canonical.getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException ex) {
+            throw new IllegalStateException("SHA-256 unavailable", ex);
+        }
     }
 
     @Transactional(readOnly = true)

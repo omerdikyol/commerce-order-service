@@ -43,6 +43,9 @@ public abstract class AbstractIntegrationTest {
         registry.add("app.outbox.base-backoff-ms", () -> "150");
         registry.add("app.outbox.send-timeout-ms", () -> "1500");
         registry.add("app.outbox.max-retries", () -> "20");
+        registry.add("app.webhook.dispatcher-enabled", () -> "true");
+        registry.add("app.webhook.poll-interval-ms", () -> "150");
+        registry.add("app.webhook.base-backoff-ms", () -> "150");
 
         registry.add("management.tracing.enabled", () -> "true");
         registry.add("management.tracing.sampling.probability", () -> "1.0");

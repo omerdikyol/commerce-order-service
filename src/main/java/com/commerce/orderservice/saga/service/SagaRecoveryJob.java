@@ -30,7 +30,9 @@ public class SagaRecoveryJob {
     private final OutboxService outboxService;
     private final KafkaTopicsConfig topics;
     private final Duration stuckTimeout;
+    private final Duration paidHoldTimeout;
     private final Counter recoveredCounter;
+    private final Counter expiredHoldCounter;
 
     public SagaRecoveryJob(
             OrderRepository orderRepository,
@@ -39,7 +41,8 @@ public class SagaRecoveryJob {
             OutboxService outboxService,
             KafkaTopicsConfig topics,
             MeterRegistry meterRegistry,
-            @Value("${app.saga.stuck-timeout-seconds:60}") long stuckTimeoutSeconds
+            @Value("${app.saga.stuck-timeout-seconds:60}") long stuckTimeoutSeconds,
+            @Value("${app.saga.paid-hold-timeout-seconds:300}") long paidHoldTimeoutSeconds
     ) {
         this.orderRepository = orderRepository;
         this.ledgerService = ledgerService;
@@ -47,17 +50,50 @@ public class SagaRecoveryJob {
         this.outboxService = outboxService;
         this.topics = topics;
         this.stuckTimeout = Duration.ofSeconds(stuckTimeoutSeconds);
+        this.paidHoldTimeout = Duration.ofSeconds(paidHoldTimeoutSeconds);
         this.recoveredCounter = Counter.builder("saga.stuck.recovered")
                 .description("Stuck COMPENSATING sagas recovered by the sweep job")
+                .register(meterRegistry);
+        this.expiredHoldCounter = Counter.builder("saga.hold.expired")
+                .description("Stale PAID escrow holds expired and voided by the sweep job")
                 .register(meterRegistry);
     }
 
     @Scheduled(fixedDelayString = "${app.saga.recovery-interval-ms:30000}")
     public void scheduledSweep() {
         int recovered = recoverStuckCompensatingOrders(stuckTimeout);
-        if (recovered > 0) {
-            log.warn("SagaRecoveryJob recovered {} stuck COMPENSATING order(s)", recovered);
+        int expired = expireStalePaidHolds(paidHoldTimeout);
+        if (recovered > 0 || expired > 0) {
+            log.warn("SagaRecoveryJob recovered {} stuck COMPENSATING and expired {} stale PAID holds", recovered, expired);
         }
+    }
+
+    @Transactional
+    public int expireStalePaidHolds(Duration timeout) {
+        LocalDateTime cutoff = LocalDateTime.now().minus(timeout);
+        List<Order> stalePaid = orderRepository.findByStatusAndUpdatedAtBefore(OrderStatus.PAID, cutoff);
+        int expired = 0;
+
+        for (Order order : stalePaid) {
+            Long userId = order.getUser().getId();
+            LedgerTransaction refundTx = ledgerService.refundOrderPayment(userId, order.getId(), order.getTotalAmount());
+            paymentService.recordVoid(order.getId(), "Escrow hold expired before inventory confirmation");
+            order.setStatus(OrderStatus.CANCELLED);
+            order.setFailureReason("HOLD_EXPIRED");
+            orderRepository.save(order);
+
+            outboxService.enqueue(
+                    "PAYMENT",
+                    String.valueOf(order.getId()),
+                    topics.getPaymentEvents(),
+                    "PaymentRefundedEvent",
+                    new PaymentRefundedEvent(order.getId(), userId, order.getTotalAmount(), refundTx.getId())
+            );
+            expired++;
+            expiredHoldCounter.increment();
+            log.warn("Expired stale PAID hold for order {} via idempotent ledger refund tx {}", order.getId(), refundTx.getId());
+        }
+        return expired;
     }
 
     @Transactional

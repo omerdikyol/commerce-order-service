@@ -71,6 +71,8 @@ docker compose up -d
 - PostgreSQL: `localhost:5432` (`commerce_order_db` / `postgres` / `postgres`)
 - Redpanda (Kafka): `localhost:19092` (Console UI: `http://localhost:8085`)
 - Jaeger UI: `http://localhost:16686` (OTLP HTTP: `http://localhost:4318/v1/traces`)
+- Prometheus: `http://localhost:9090` (with alert rules in `observability/alerts.yml`)
+- Grafana: `http://localhost:3000` (auto-provisioned **Commerce Payments Backbone** dashboard)
 
 ### 2) Run the application
 
@@ -86,7 +88,8 @@ mvn spring-boot:run
 - Auth: `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/refresh`, `POST /api/auth/logout`
 - Products: `GET /api/products`, `POST /api/products` (admin), `PUT /api/products/{id}` (admin)
 - Wallet & Ledger: `GET /api/wallet`, `POST /api/wallet/topup` (`Idempotency-Key`), `GET /api/admin/ledger/reconcile` (admin), `GET /api/admin/ledger/trial-balance` (admin)
-- Orders & Payments: `POST /api/orders` (`Idempotency-Key`), `GET /api/orders`, `GET /api/orders/{id}`, `GET /api/orders/{id}/payment`, `POST /api/orders/{id}/refund` (`Idempotency-Key`)
+- Orders & Payments: `POST /api/orders` (`Idempotency-Key` with SHA-256 payload conflict check), `GET /api/orders`, `GET /api/orders/paged?status=CONFIRMED&page=0&size=20`, `GET /api/orders/{id}`, `GET /api/orders/{id}/payment`, `POST /api/orders/{id}/refund` (`Idempotency-Key`)
+- Signed Webhooks: `POST /api/webhooks`, `GET /api/webhooks`, `GET /api/webhooks/{id}/deliveries`, `DELETE /api/webhooks/{id}` (HMAC-SHA256 `X-Commerce-Signature` header)
 - Outbox Operations (admin): `GET /api/admin/outbox/stats`, `GET /api/admin/outbox/dead-letter`, `POST /api/admin/outbox/{id}/replay`
 
 ### Architecture Decision Records
@@ -94,6 +97,7 @@ mvn spring-boot:run
 - [ADR-001: Double-Entry, Append-Only PostgreSQL Ledger](docs/adr/ADR-001-double-entry-append-only-ledger.md)
 - [ADR-002: Transactional Outbox, Kafka Saga, and Dead-Letter Recovery](docs/adr/ADR-002-transactional-outbox-and-kafka-saga.md)
 - [ADR-003: Preventing Hibernate L1 Cache Stale Reads on `SELECT ... FOR UPDATE`](docs/adr/ADR-003-hibernate-l1-cache-locking-pitfall.md)
+- [ADR-004: Stripe-Style Idempotency Verification and Signed Outbound Webhooks](docs/adr/ADR-004-idempotency-and-signed-webhooks.md)
 
 ---
 
