@@ -1,0 +1,7 @@
+aws_region                  = "eu-central-1"
+environment                 = "dev"
+db_instance_class           = "db.t4g.micro"
+db_password                 = "replace-with-strong-db-password"
+jwt_secret                  = "replace-with-strong-32-byte-jwt-secret"
+kafka_bootstrap_servers     = "seed-xxxx.cloud.redpanda.com:9092"
+otel_exporter_otlp_endpoint = "https://otlp-gateway.example.com/v1/traces"
