@@ -115,10 +115,19 @@ class FxRateLimitAuditIntegrationTest extends AbstractIntegrationTest {
         );
 
         ResponseEntity<String> lastResponse = null;
-        // Default auth capacity is 20; 21st request must trigger 429 Too Many Requests
-        for (int i = 0; i < 21; i++) {
+        // Auth capacity is 20 and refill is near zero in tests; the 21st request must get 429
+        for (int i = 0; i < 20; i++) {
             lastResponse = restTemplate.postForEntity("/api/auth/login", entity, String.class);
+            assertThat(lastResponse.getStatusCode()).isNotEqualTo(HttpStatus.TOO_MANY_REQUESTS);
         }
+
+        // Claiming another client address from an untrusted peer must not buy a fresh bucket
+        HttpHeaders spoofed = new HttpHeaders();
+        spoofed.setContentType(MediaType.APPLICATION_JSON);
+        spoofed.set("X-Forwarded-For", "203.0.113.7");
+        spoofed.set("Forwarded", "for=203.0.113.7");
+        lastResponse = restTemplate.postForEntity(
+                "/api/auth/login", new HttpEntity<>(entity.getBody(), spoofed), String.class);
 
         assertThat(lastResponse).isNotNull();
         assertThat(lastResponse.getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS);

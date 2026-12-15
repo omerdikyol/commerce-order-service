@@ -60,7 +60,7 @@ Each is induced on purpose by a test, on a laptop or a CI runner. None is a prod
 
 - Also here: refunds, FX between wallets, signed webhooks, rate limiting, an audit log, and a React UI in `web/` with a seeded sandbox. Design notes are in [`docs/adr/`](docs/adr/); the API is in Swagger at `localhost:8080/swagger-ui/index.html`.
 - The outbox gives up after 10 failed publishes. A long enough broker outage leaves events in `DEAD_LETTER` until an admin replays them.
-- Rate-limit buckets are in memory, per instance.
+- Rate-limit buckets are in memory, per instance, and keyed on the peer address. Behind a proxy, set `TRUSTED_PROXIES` to a regex of its addresses, or all its clients share one bucket.
 - The Compose file is for a laptop: default passwords, and a passwordless admin login for the sandbox. Do not expose it.
 - [`infra/`](infra/) is Terraform for AWS, validated in CI and never applied. Not deployed.
 

@@ -49,7 +49,12 @@ spring:
 
 server:
   port: ${SERVER_PORT:8080}
-  forward-headers-strategy: framework
+  # Not "framework": that rewrites the client address from X-Forwarded-For whoever sent it.
+  forward-headers-strategy: native
+  tomcat:
+    remoteip:
+      # Regex of proxy addresses whose X-Forwarded-* headers are believed. Empty: nobody's.
+      internal-proxies: "${TRUSTED_PROXIES:}"
 
 jwt:
   secret: ${JWT_SECRET:change-me-with-strong-secret-change-me}

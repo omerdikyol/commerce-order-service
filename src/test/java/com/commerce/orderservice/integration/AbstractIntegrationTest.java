@@ -47,6 +47,9 @@ public abstract class AbstractIntegrationTest {
         registry.add("app.webhook.poll-interval-ms", () -> "150");
         registry.add("app.webhook.base-backoff-ms", () -> "150");
 
+        // Practically no refill, so the rate-limit test does not depend on how fast its requests run.
+        registry.add("app.ratelimit.auth.refill-per-second", () -> "0.001");
+
         registry.add("management.tracing.enabled", () -> "true");
         registry.add("management.tracing.sampling.probability", () -> "1.0");
     }
