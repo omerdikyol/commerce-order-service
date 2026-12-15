@@ -12,6 +12,7 @@ public record OrderResponse(
         LocalDateTime orderDate,
         OrderStatus status,
         BigDecimal totalAmount,
+        String failureReason,
         List<OrderItemResponse> items
 ) {
 }
