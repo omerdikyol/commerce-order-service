@@ -5,6 +5,7 @@ Run with `make demo` (needs the compose services up). Exits non-zero if the orde
 confirm, the trace never reaches the inventory step, or the ledger does not reconcile.
 """
 import json
+import os
 import secrets
 import subprocess
 import sys
@@ -15,6 +16,7 @@ import uuid
 
 API = "http://localhost:8080"
 JAEGER = "http://localhost:16686"
+ADMIN_PASSWORD = os.environ.get("APP_DEMO_ADMIN_PASSWORD") or "DemoSandbox123!"  # same default as compose.yaml
 OUTAGE_SECONDS = 8  # well short of the relay's retry budget, after which events are dead-lettered
 
 
@@ -48,12 +50,17 @@ def compose(*args):
 
 def main():
     wait_for("the app", 120, lambda: call(f"{API}/actuator/health")["status"] == "UP")
-    token = call(f"{API}/api/auth/demo", "POST")["accessToken"]
+    token = call(f"{API}/api/auth/login", "POST",
+                 {"username": "demo", "password": ADMIN_PASSWORD})["accessToken"]
     auth = {"Authorization": f"Bearer {token}"}
     get = lambda path: call(API + path, headers=auth)
+    # The fixed key makes re-runs reuse the first top-up instead of adding money.
+    call(f"{API}/api/wallet/topup", "POST", {"amount": 2500},
+         {**auth, "Idempotency-Key": "make-demo-funding"})
     product = next((p for p in get("/api/products") if p["stockQuantity"] > 0), None)
     if not product:
-        sys.exit("no product in stock; reset the sandbox with `make demo-down`")
+        product = call(f"{API}/api/products", "POST",
+                       {"name": "demo item", "price": 149, "stockQuantity": 40}, auth)
 
     trace_id = secrets.token_hex(16)
     print("1. pause Redpanda")

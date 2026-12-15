@@ -100,13 +100,6 @@ services:
       KAFKA_BOOTSTRAP_SERVERS: redpanda:9092
       OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318/v1/traces
       APP_DEMO_ENABLED: ${APP_DEMO_ENABLED:-true}
+      APP_DEMO_ADMIN_PASSWORD: ${APP_DEMO_ADMIN_PASSWORD:-DemoSandbox123!}
     ports:
       - "8080:8080"
-
-  web:
-    build: ./web
-    container_name: commerce-web
-    depends_on:
-      - app
-    ports:
-      - "3001:80"

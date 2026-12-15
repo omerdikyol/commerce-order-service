@@ -19,7 +19,3 @@ infra/*.tfstate
 infra/*.tfstate.*
 infra/terraform.tfvars
 infra/tfplan
-
-# frontend
-web/node_modules/
-web/dist/
