@@ -9,7 +9,7 @@ A reference implementation of an order flow in Java 21 and Spring Boot 3.4: a do
 ## Run it
 
 ```sh
-mvn -B clean verify   # JDK 21 + Docker. 30 tests; 20, including the drills below, run on real Postgres and Redpanda (Testcontainers)
+mvn -B clean verify   # JDK 21 + Docker. 36 tests; 20, including the drills below, run on real Postgres and Redpanda (Testcontainers)
 make demo             # Docker + python3. Places an order with Redpanda paused; make demo-down to clean up
 ```
 
