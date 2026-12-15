@@ -62,13 +62,15 @@ POST /api/orders (Idempotency-Key)
 
 ## Local Setup
 
-### 1) Start PostgreSQL 16, Redpanda, Redpanda Console, and Jaeger
+### 1) Run the Full Product Stack (Control Plane UI + API + Postgres + Redpanda + Jaeger + Grafana)
 
 ```bash
-docker compose up -d
+docker compose up --build -d
 ```
 
-- PostgreSQL: `localhost:5432` (`commerce_order_db` / `postgres` / `postgres`)
+- **Merchant & Payments Control Plane UI**: `http://localhost:3001` (click **Launch Sandbox Demo** for 1-click admin login with seeded catalog & `$2,500` wallet)
+- API & Swagger UI: `http://localhost:8080/swagger-ui/index.html`
+- PostgreSQL: `localhost:5432` (`commerce_order_db`)
 - Redpanda (Kafka): `localhost:19092` (Console UI: `http://localhost:8085`)
 - Jaeger UI: `http://localhost:16686` (OTLP HTTP: `http://localhost:4318/v1/traces`)
 - Prometheus: `http://localhost:9090` (with alert rules in `observability/alerts.yml`)

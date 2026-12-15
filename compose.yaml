@@ -84,3 +84,29 @@ services:
       - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
     ports:
       - "3000:3000"
+
+  app:
+    build: .
+    container_name: commerce-app
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redpanda:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/commerce_order_db
+      DB_USERNAME: postgres
+      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+      KAFKA_BOOTSTRAP_SERVERS: redpanda:9092
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318/v1/traces
+      APP_DEMO_ENABLED: ${APP_DEMO_ENABLED:-true}
+    ports:
+      - "8080:8080"
+
+  web:
+    build: ./web
+    container_name: commerce-web
+    depends_on:
+      - app
+    ports:
+      - "3001:80"
