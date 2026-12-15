@@ -47,7 +47,7 @@ variable "desired_count" {
 }
 
 variable "db_instance_class" {
-  description = "RDS instance class (db.t4g.micro is AWS Free Tier eligible)"
+  description = "RDS instance class"
   type        = string
   default     = "db.t4g.micro"
 }

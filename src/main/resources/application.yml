@@ -96,7 +96,7 @@ management:
 info:
   app:
     name: ${spring.application.name}
-    description: E-Commerce Order & Payments Backbone API
+    description: Order flow reference implementation with a double-entry wallet ledger
     version: 2.0.0
 
 logging:
