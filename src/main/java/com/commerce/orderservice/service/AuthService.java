@@ -104,6 +104,11 @@ public class AuthService {
         });
     }
 
+    @Transactional
+    public AuthResponse issueTokensForUser(@NonNull User user) {
+        return issueTokens(user);
+    }
+
     private AuthResponse issueTokens(@NonNull User user) {
         String accessToken = jwtService.generateAccessToken(user);
         String refreshTokenId = jwtService.generateRefreshTokenId();
