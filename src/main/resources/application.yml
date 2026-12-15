@@ -6,6 +6,9 @@ spring:
     username: ${DB_USERNAME:postgres}
     password: ${DB_PASSWORD:postgres}
     driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:30}
+      minimum-idle: 5
   jpa:
     hibernate:
       ddl-auto: validate
@@ -14,6 +17,9 @@ spring:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
         format_sql: true
+        jdbc:
+          batch_size: 20
+        order_inserts: true
     show-sql: false
   flyway:
     enabled: true
@@ -21,6 +27,25 @@ spring:
   jackson:
     serialization:
       write-dates-as-timestamps: false
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:19092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      acks: all
+      retries: 3
+      properties:
+        enable.idempotence: true
+        delivery.timeout.ms: 5000
+        request.timeout.ms: 3000
+        max.block.ms: 3000
+    consumer:
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+    listener:
+      ack-mode: record
 
 server:
   port: ${SERVER_PORT:8080}
@@ -30,6 +55,25 @@ jwt:
   secret: ${JWT_SECRET:change-me-with-strong-secret-change-me}
   access-token-expiration-ms: ${JWT_ACCESS_TOKEN_EXPIRATION_MS:3600000}
   refresh-token-expiration-ms: ${JWT_REFRESH_TOKEN_EXPIRATION_MS:604800000}
+
+app:
+  scheduling:
+    enabled: ${APP_SCHEDULING_ENABLED:true}
+  kafka:
+    enabled: ${APP_KAFKA_ENABLED:true}
+    topics:
+      order-events: ${KAFKA_TOPIC_ORDER_EVENTS:commerce.order.events}
+      payment-events: ${KAFKA_TOPIC_PAYMENT_EVENTS:commerce.payment.events}
+      inventory-events: ${KAFKA_TOPIC_INVENTORY_EVENTS:commerce.inventory.events}
+  outbox:
+    relay-enabled: ${OUTBOX_RELAY_ENABLED:true}
+    poll-interval-ms: ${OUTBOX_POLL_INTERVAL_MS:200}
+    batch-size: ${OUTBOX_BATCH_SIZE:50}
+    max-retries: ${OUTBOX_MAX_RETRIES:10}
+    send-timeout-ms: ${OUTBOX_SEND_TIMEOUT_MS:3000}
+    base-backoff-ms: ${OUTBOX_BASE_BACKOFF_MS:500}
+  ledger:
+    reconciliation-interval-ms: ${LEDGER_RECONCILIATION_INTERVAL_MS:60000}
 
 management:
   endpoints:
@@ -42,13 +86,19 @@ management:
   info:
     env:
       enabled: true
+  tracing:
+    sampling:
+      probability: ${OTEL_SAMPLING_PROBABILITY:1.0}
+  otlp:
+    tracing:
+      endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4318/v1/traces}
 
 info:
   app:
     name: ${spring.application.name}
-    description: E-Commerce Order Management API
-    version: 1.0.0
+    description: E-Commerce Order & Payments Backbone API
+    version: 2.0.0
 
 logging:
   pattern:
-    level: "%5p [req:%X{requestId:-}]"
+    level: "%5p [req:%X{requestId:-} trace:%X{traceId:-} span:%X{spanId:-}]"
