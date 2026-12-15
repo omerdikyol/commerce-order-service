@@ -106,6 +106,12 @@ resource "aws_lb_listener" "http" {
 
 locals {
   resolved_image = var.app_image != "" ? var.app_image : "${aws_ecr_repository.app.repository_url}:latest"
+
+  # The ALB connects from the public subnets; without this all clients share its address and one rate-limit bucket.
+  # Matching on three octets assumes /24 subnets (enforced on var.vpc_cidr). "[.]" avoids backslash escaping.
+  trusted_proxies = join("|", [
+    for s in aws_subnet.public : "${replace(trimsuffix(s.cidr_block, "0/24"), ".", "[.]")}[0-9]{1,3}"
+  ])
 }
 
 resource "aws_ecs_task_definition" "app" {
@@ -129,7 +135,8 @@ resource "aws_ecs_task_definition" "app" {
       { name = "DB_URL", value = "jdbc:postgresql://${aws_db_instance.postgres.endpoint}/${var.db_name}" },
       { name = "DB_USERNAME", value = var.db_username },
       { name = "KAFKA_BOOTSTRAP_SERVERS", value = var.kafka_bootstrap_servers },
-      { name = "OTEL_EXPORTER_OTLP_ENDPOINT", value = var.otel_exporter_otlp_endpoint }
+      { name = "OTEL_EXPORTER_OTLP_ENDPOINT", value = var.otel_exporter_otlp_endpoint },
+      { name = "TRUSTED_PROXIES", value = local.trusted_proxies }
     ]
     secrets = [
       { name = "DB_PASSWORD", valueFrom = "${aws_secretsmanager_secret.app_secrets.arn}:DB_PASSWORD::" },

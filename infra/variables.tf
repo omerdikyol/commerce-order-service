@@ -20,6 +20,11 @@ variable "vpc_cidr" {
   description = "CIDR block for the VPC"
   type        = string
   default     = "10.20.0.0/16"
+
+  validation {
+    condition     = can(cidrnetmask(var.vpc_cidr)) && endswith(var.vpc_cidr, "/16")
+    error_message = "vpc_cidr must be an IPv4 /16: TRUSTED_PROXIES in ecs.tf assumes /24 subnets."
+  }
 }
 
 variable "app_image" {
