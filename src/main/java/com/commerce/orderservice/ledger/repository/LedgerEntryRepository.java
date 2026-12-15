@@ -43,4 +43,14 @@ public interface LedgerEntryRepository extends JpaRepository<LedgerEntry, Long> 
             WHERE allow_negative = FALSE AND balance < 0
             """, nativeQuery = true)
     long countNegativeRestrictedAccounts();
+
+    @Query(value = """
+            SELECT COUNT(*) FROM (
+                SELECT currency
+                FROM ledger_accounts
+                GROUP BY currency
+                HAVING SUM(balance) <> 0
+            ) unbalanced_currencies
+            """, nativeQuery = true)
+    long countUnbalancedCurrencies();
 }

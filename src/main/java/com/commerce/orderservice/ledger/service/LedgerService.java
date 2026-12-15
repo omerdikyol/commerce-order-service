@@ -49,7 +49,13 @@ public class LedgerService {
 
     @Transactional
     public LedgerAccount getOrCreateUserWallet(Long userId) {
-        String code = walletCode(userId);
+        return getOrCreateUserWallet(userId, "USD");
+    }
+
+    @Transactional
+    public LedgerAccount getOrCreateUserWallet(Long userId, String rawCurrency) {
+        String currency = normalizeCurrency(rawCurrency);
+        String code = walletCode(userId, currency);
         Optional<LedgerAccount> existing = accountRepository.findByCode(code);
         if (existing.isPresent()) {
             return existing.get();
@@ -61,7 +67,7 @@ public class LedgerService {
                 .code(code)
                 .user(user)
                 .accountType(AccountType.USER_WALLET)
-                .currency("USD")
+                .currency(currency)
                 .allowNegative(false)
                 .balance(BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP))
                 .build();
@@ -70,12 +76,18 @@ public class LedgerService {
 
     @Transactional
     public Long getOrCreateUserWalletId(Long userId) {
-        String code = walletCode(userId);
+        return getOrCreateUserWalletId(userId, "USD");
+    }
+
+    @Transactional
+    public Long getOrCreateUserWalletId(Long userId, String rawCurrency) {
+        String currency = normalizeCurrency(rawCurrency);
+        String code = walletCode(userId, currency);
         Optional<Long> existingId = accountRepository.findIdByCode(code);
         if (existingId.isPresent()) {
             return existingId.get();
         }
-        return getOrCreateUserWallet(userId).getId();
+        return getOrCreateUserWallet(userId, currency).getId();
     }
 
     @Transactional
@@ -286,7 +298,12 @@ public class LedgerService {
 
     @Transactional
     public WalletResponse getWallet(Long userId) {
-        LedgerAccount wallet = getOrCreateUserWallet(userId);
+        return getWallet(userId, "USD");
+    }
+
+    @Transactional
+    public WalletResponse getWallet(Long userId, String rawCurrency) {
+        LedgerAccount wallet = getOrCreateUserWallet(userId, rawCurrency);
         List<LedgerEntryResponse> entries = entryRepository
                 .findByAccountIdOrderByCreatedAtDescIdDesc(wallet.getId(), PageRequest.of(0, 50))
                 .stream()
@@ -316,7 +333,7 @@ public class LedgerService {
         return requireSystemAccount(code).getBalance();
     }
 
-    private Long requireSystemAccountId(String code) {
+    public Long requireSystemAccountId(String code) {
         return accountRepository.findIdByCode(code)
                 .orElseThrow(() -> new ResourceNotFoundException("Ledger account not found: " + code));
     }
@@ -327,7 +344,19 @@ public class LedgerService {
     }
 
     public static String walletCode(Long userId) {
-        return "USER_WALLET:" + userId;
+        return walletCode(userId, "USD");
+    }
+
+    public static String walletCode(Long userId, String currency) {
+        String normalized = normalizeCurrency(currency);
+        return "USD".equals(normalized) ? "USER_WALLET:" + userId : "USER_WALLET:" + userId + ":" + normalized;
+    }
+
+    public static String normalizeCurrency(String rawCurrency) {
+        if (rawCurrency == null || rawCurrency.isBlank()) {
+            return "USD";
+        }
+        return rawCurrency.trim().toUpperCase();
     }
 
     private BigDecimal normalizeAmount(BigDecimal amount) {

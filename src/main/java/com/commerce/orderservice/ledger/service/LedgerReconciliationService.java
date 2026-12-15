@@ -57,10 +57,11 @@ public class LedgerReconciliationService {
         long unbalanced = entryRepository.countUnbalancedTransactions();
         long drifted = entryRepository.countDriftedAccountBalances();
         long negativeRestricted = entryRepository.countNegativeRestrictedAccounts();
+        long unbalancedCurrencies = entryRepository.countUnbalancedCurrencies();
         BigDecimal globalNet = accountRepository.sumAllBalances().setScale(2, RoundingMode.HALF_UP);
 
         boolean zeroSum = globalNet.compareTo(BigDecimal.ZERO) == 0;
-        long totalDiscrepancies = unbalanced + drifted + negativeRestricted + (zeroSum ? 0 : 1);
+        long totalDiscrepancies = unbalanced + drifted + negativeRestricted + unbalancedCurrencies + (zeroSum ? 0 : 1);
         lastDiscrepancyCount.set(totalDiscrepancies);
 
         return ReconciliationReportResponse.builder()
