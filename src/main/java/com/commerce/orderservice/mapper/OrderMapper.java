@@ -20,6 +20,7 @@ public class OrderMapper {
                 .orderDate(order.getOrderDate())
                 .status(order.getStatus())
                 .totalAmount(order.getTotalAmount())
+                .failureReason(order.getFailureReason())
                 .items(items)
                 .build();
     }
