@@ -1,0 +1,38 @@
+groups:
+  - name: payments-backbone-alerts
+    rules:
+      - alert: LedgerReconciliationDiscrepancy
+        expr: ledger_reconciliation_discrepancies > 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Double-entry ledger reconciliation discrepancy detected"
+          description: "ledger_reconciliation_discrepancies is {{ $value }} (must always be 0)."
+
+      - alert: OutboxPendingLagHigh
+        expr: outbox_events_pending > 100
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Transactional outbox lag exceeds 100 pending events"
+          description: "Check Kafka/Redpanda broker connectivity and OutboxRelay health."
+
+      - alert: OutboxDeadLetterDetected
+        expr: increase(outbox_events_dead_letter_total[5m]) > 0
+        for: 0m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Outbox events moved to DEAD_LETTER"
+          description: "Inspect /api/admin/outbox/dead-letter and replay once root cause is resolved."
+
+      - alert: WebhookDeliveryFailureSpike
+        expr: rate(webhook_deliveries_failed_total[5m]) > 0.5
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Elevated outbound webhook delivery failure rate"
+          description: "Merchant webhook endpoints are failing at {{ $value }}/s."

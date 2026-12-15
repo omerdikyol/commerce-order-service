@@ -22,8 +22,15 @@ jobs:
           java-version: "21"
           cache: maven
 
-      - name: Verify with Maven (unit + Postgres/Redpanda Testcontainers)
+      - name: Verify with Maven (unit + Postgres/Redpanda Testcontainers + JaCoCo)
         run: mvn -B clean verify
+
+      - name: Upload JaCoCo coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jacoco-coverage-report
+          path: target/site/jacoco/
 
   terraform-validate:
     runs-on: ubuntu-latest
