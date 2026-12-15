@@ -37,10 +37,16 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.test.annotation.DirtiesContext;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.testcontainers.DockerClientFactory;
 
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
+@TestPropertySource(properties = {
+        "app.kafka.topics.order-events=fi.commerce.order.events",
+        "app.kafka.topics.payment-events=fi.commerce.payment.events",
+        "app.kafka.topics.inventory-events=fi.commerce.inventory.events"
+})
 class FailureInjectionIntegrationTest extends AbstractIntegrationTest {
 
     @Autowired
