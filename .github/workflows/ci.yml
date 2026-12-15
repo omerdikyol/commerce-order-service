@@ -1,4 +1,4 @@
-name: Java CI
+name: CI
 
 on:
   push:
@@ -22,5 +22,30 @@ jobs:
           java-version: "21"
           cache: maven
 
-      - name: Verify with Maven tests
+      - name: Verify with Maven (unit + Postgres/Redpanda Testcontainers)
         run: mvn -B clean verify
+
+  terraform-validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.9.8"
+
+      - name: Terraform Format Check
+        working-directory: infra
+        run: terraform fmt -check -diff
+
+      - name: Terraform Init (no backend)
+        working-directory: infra
+        run: terraform init -backend=false -no-color
+
+      - name: Terraform Validate
+        working-directory: infra
+        run: terraform validate -no-color
